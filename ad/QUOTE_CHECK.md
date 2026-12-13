@@ -2,8 +2,8 @@
 
 Built 2026-12-13. Every evidence quote was matched (case and whitespace insensitive, HTML stripped) against the Europe PMC title and abstract of its PMID.
 
-- evidence items checked: 300
-- verified: 300
+- evidence items checked: 302
+- verified: 302
 - failed and excluded: 0
 
 ## Excluded items
@@ -24,7 +24,6 @@ Advisory only (issue #11): quotes that end immediately before a non-ASCII charac
 - ap_ev10 PMID 37018391 (Lussier 2023, Sci Adv): quote has only 11 words and is not a complete sentence
 - ap_ev12 PMID 31601677 (Shi 2019, J Exp Med): quote has only 7 words and is not a complete sentence
 - ap_ev13 PMID 33831349 (Wang 2021, Neuron): quote has only 7 words and is not a complete sentence
-- ap_ev17 PMID 38710950 (Fortea 2024, Nat Med): quote has only 8 words and is not a complete sentence
 - ap_ev21 PMID 34586832 (Liu 2021, Sci Transl Med): quote has only 11 words and is not a complete sentence
 - ap_ev22 PMID 29600961 (Liao 2018, J Clin Invest): quote has only 10 words and is not a complete sentence
 - ap_ev23 PMID 33597265 (Xiong 2021, Sci Transl Med): quote has only 11 words and is not a complete sentence
