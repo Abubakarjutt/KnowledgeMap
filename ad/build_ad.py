@@ -105,6 +105,26 @@ def verify(ev):
     q = norm(ev.get('quote')).rstrip('.')
     if len(q) < 20: return 'too_short'
     return 'ok' if q in norm(rec['title']) or q in norm(rec['abstract']) else 'mismatch'
+def truncation_suspect(ev, rec):
+    """Advisory detector (issue #11): return a reason string if the quote of this
+    evidence item looks truncated, else None. Two signs are flagged: (1) the quote
+    ends immediately before a non-ASCII character of its abstract (e.g. cut right
+    before β, κ or ·), (2) the quote has fewer than 12 words and is not a complete
+    sentence (ARM_SPEC rule 3). Never fails the build; listed in QUOTE_CHECK.md."""
+    if not rec: return None
+    raw = (ev.get('quote') or '').strip()
+    q = norm(raw).rstrip('.')
+    if q:
+        text = norm(rec['abstract'])
+        i = text.find(q)
+        if i >= 0:
+            nxt = text[i + len(q): i + len(q) + 1]
+            if nxt and ord(nxt) > 127:
+                return f"quote ends immediately before non-ASCII character {nxt!r} in its abstract (cut mid-word?)"
+    words = q.split()
+    if len(words) < 12 and raw[-1:] not in ('.', '?', '!'):
+        return f"quote has only {len(words)} words and is not a complete sentence"
+    return None
 
 def main():
     nodes = {h[0]: {'id': h[0], 'kind': h[1], 'scale': h[2], 'label': h[3], 'hub': True, 'arm': 'hub',
@@ -153,6 +173,11 @@ def main():
         status[k] = verify(v); v['quote_check'] = status[k]
     CACHE.write_text(json.dumps(cache, indent=0, sort_keys=True))
     bad_ev = {k for k, s in status.items() if s != 'ok'}
+    # advisory: truncation suspects (issue #11) - flagged, never failing
+    suspects = {}
+    for k, v in sorted(evs.items()):
+        reason = truncation_suspect(v, cache.get(str(v.get('pmid', '')).strip()))
+        if reason: suspects[k] = reason
     # merge duplicate edges (same source, target, sign)
     merged = {}
     for e in edges:
@@ -211,6 +236,10 @@ def main():
              f"- failed and excluded: {len(bad_ev)}", '', '## Excluded items', '']
     lines += [f"- {k} PMID {evs[k].get('pmid')} ({evs[k].get('cite')}): {status[k]}" for k in sorted(bad_ev)] or ['none']
     lines += ['', '## Structural problems (dropped)', ''] + ([f'- {p}' for p in problems] or ['none'])
+    lines += ['', '## Truncated-suspect quotes', '',
+              'Advisory only (issue #11): quotes that end immediately before a non-ASCII character of their abstract, '
+              'or that have fewer than 12 words and are not a complete sentence. These do not fail the build.', '']
+    lines += [f"- {k} PMID {evs[k].get('pmid')} ({evs[k].get('cite')}): {suspects[k]}" for k in sorted(suspects)] or ['none']
     (D / 'QUOTE_CHECK.md').write_text('\n'.join(lines) + '\n')
     print(f"nodes {len(nodes)} edges {len(edges)} evidence {len(evidence)} interventions {len(tx)}; "
           f"quotes ok {sum(s == 'ok' for s in status.values())}/{len(status)}; problems {len(problems)}")
